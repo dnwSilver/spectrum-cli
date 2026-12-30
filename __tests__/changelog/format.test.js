@@ -5,6 +5,7 @@ const readline = require("readline");
 jest.mock("fs");
 jest.mock("readline");
 jest.mock("../../src/common/utils", () => ({
+  logPreflight: jest.fn(),
   logSuccess: jest.fn(),
   logError: jest.fn(),
   execSilent: jest.fn(),

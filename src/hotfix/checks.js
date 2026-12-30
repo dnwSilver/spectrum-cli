@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const preflight = require('../preflight');
-const { logError, getMainBranch, getDevelopBranch } = require('../common/utils');
+const { logPreflight, logError, getMainBranch, getDevelopBranch } = require('../common/utils');
 const { reportPreflight, isVerificationSkipped } = require('../cli/command-executor');
 const { upVersion, compareVersions } = require('../common/version');
 const { STABLE_TAG_PATTERNS, parseStableTag, stableTagNames } = require('../release/stable-tags');
@@ -15,7 +15,7 @@ function preflightReport(commandName) {
                 return { ok: true, value: prepare ? action() : undefined };
             }
             if (unavailableReason) {
-                logError('❌', 'Предпроверка не выполнена (%s): %s', name, unavailableReason);
+                logPreflight(false, unavailableReason);
                 failures += 1;
                 return { ok: false };
             }
@@ -24,7 +24,7 @@ function preflightReport(commandName) {
                 reportPreflight(commandName, name, typeof description === 'function' ? description(value) : description);
                 return { ok: true, value };
             } catch (error) {
-                logError('❌', 'Предпроверка не пройдена (%s): %s', name, error?.message || String(error));
+                logPreflight(false, error?.message || String(error));
                 failures += 1;
                 return { ok: false };
             }
@@ -60,7 +60,7 @@ function context(mode, checks) {
     const branch = checks.check('branch', () => {
         const branch = git('branch', '--show-current').trim();
         if (!['main', 'master'].includes(branch) && !/^hotfix\/.+/.test(branch)) {
-            throw new Error('Hotfix-команды разрешены только на hotfix/*, main или master (не detached HEAD).');
+            throw new Error('Hotfix-команды разрешены только на hotfix/*, main или master, вне режима detached HEAD.');
         }
         if (mode !== 'start' && !['main', 'master'].includes(branch)) {
             throw new Error('hotfix deploy/close выполняются на main/master после merge хотфикса.');

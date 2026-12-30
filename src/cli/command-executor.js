@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const { logError, logSuccess } = require('../common/utils');
+const { logPreflight, logError, logSuccess } = require('../common/utils');
 const { AsyncLocalStorage } = require('async_hooks');
 
 const commandContext = new AsyncLocalStorage();
@@ -15,12 +15,12 @@ const PREFLIGHT_DESCRIPTIONS = Object.freeze({
     'stable-version': 'найден последний стабильный тег production',
     'changelog-exists': 'найден CHANGELOG.md',
     'release-state': 'состояние опубликованных и открытых релизов согласовано',
-    'changelog-prettier-check': 'CHANGELOG.md проходит проверку Prettier',
-    'changelog-fragments': 'проверены changelog fragments и их формат',
+    'changelog-prettier-check': 'файл CHANGELOG.md проходит проверку Prettier',
+    'changelog-fragments': 'проверены фрагменты changelog и их формат',
     'detect-bump-type': 'определена целевая версия и проверена её доступность',
     'changelog-release-version': 'прочитана стабильная версия из CHANGELOG.md',
     'stable-tag-at-head': 'стабильный тег указывает на текущий commit',
-    'prettier-available': 'Prettier доступен',
+    'prettier-available': 'доступен Prettier',
     'prepare-fragment': 'проверены ветка, ID задачи, Git identity и раздел fragment',
     'single-chart': 'найден ровно один Chart.yaml с именем чарта',
     'chart-changelog-version': 'версия прочитана из верхнего заголовка changelog чарта',
@@ -30,7 +30,7 @@ const PREFLIGHT_DESCRIPTIONS = Object.freeze({
     'remote-origin': 'настроен remote origin',
     'remote-reachable': 'remote origin доступен',
     'helmrelease-files': 'найдены файлы helmrelease.yaml',
-    'filter-instances': 'параметр --instances проверен (или не задан)',
+    'filter-instances': 'параметр --instances проверен или не задан',
     'single-values-yaml': 'найден единственный values.yaml чарта',
     'values-ingress-sections': 'найдены секции ingress paths',
     'source-path-directory': 'исходный каталог существует',
@@ -42,7 +42,7 @@ const PREFLIGHT_DESCRIPTIONS = Object.freeze({
 });
 
 function describePreflight(checkName, context) {
-    const description = PREFLIGHT_DESCRIPTIONS[checkName] || checkName;
+    const description = PREFLIGHT_DESCRIPTIONS[checkName] || 'проверка пройдена';
     const details = {
         'branch-up-to-date': context.currentBranch,
         'stable-version': context.stableVersion,
@@ -51,9 +51,9 @@ function describePreflight(checkName, context) {
         'single-chart': context.chartName,
         'chart-changelog-version': context.version,
         'changelog-fragments': Array.isArray(context.changelogFragments)
-            ? `${context.changelogFragments.length} файл(ов)` : null,
+            ? `всего файлов — ${context.changelogFragments.length}` : null,
         'helmrelease-files': Array.isArray(context.helmReleaseFiles)
-            ? `${context.helmReleaseFiles.length} файл(ов)` : null
+            ? `всего файлов — ${context.helmReleaseFiles.length}` : null
     }[checkName];
     return details ? `${description}: ${details}` : description;
 }
@@ -85,9 +85,9 @@ function reportDryRun(_name) {
     logSuccess('✅', 'Все предпроверки пройдены, проблем нет. Действия не выполнялись.');
 }
 
-function reportPreflight(_commandName, checkName, description = PREFLIGHT_DESCRIPTIONS[checkName] || checkName) {
+function reportPreflight(_commandName, checkName, description = PREFLIGHT_DESCRIPTIONS[checkName] || 'проверка пройдена') {
     if (!isVerificationSkipped() && !commandContext.getStore()?.silence) {
-        logSuccess('🔎', 'Проверено (%s): %s.', checkName, description);
+        logPreflight(true, description);
     }
 }
 
@@ -157,7 +157,7 @@ async function runCommand(spec) {
                 failedDependencies.length ? `не пройдены проверки: ${failedDependencies.join(', ')}` : null,
                 missingInputs.length ? `отсутствуют данные: ${missingInputs.join(', ')}` : null
             ].filter(Boolean).join('; ');
-            logError('❌', 'Предпроверка не выполнена (%s): %s', checkName, reason);
+            logPreflight(false, reason);
             results.set(checkName, false);
             failedPreflights += 1;
             continue;
@@ -167,14 +167,14 @@ async function runCommand(spec) {
         try {
             checkResult = normalizeCheckResult(
                 await check.run(context),
-                `Проверка не пройдена: ${checkName}`
+                'неизвестная причина'
             );
         } catch (error) {
             checkResult = { ok: false, reason: error?.message || String(error) };
         }
 
         if (!checkResult.ok) {
-            logError('❌', 'Предпроверка не пройдена (%s): %s', checkName, checkResult.reason || 'неизвестная причина');
+            logPreflight(false, checkResult.reason || 'неизвестная причина');
             results.set(checkName, false);
             failedPreflights += 1;
             continue;

@@ -106,11 +106,11 @@ async function fetchChartVersionFromRegistry(chartName, version) {
     try {
         response = await fetch(indexUrl, { headers: { Authorization: buildBasicAuthHeader(accessToken) } });
     } catch (error) {
-        return { ok: false, reason: `Не удалось запросить Helm-registry (${indexUrl}): ${error.message}.` };
+        return { ok: false, reason: `Не удалось запросить Helm-registry ${indexUrl}: ${error.message}.` };
     }
 
     if (!response.ok) {
-        return { ok: false, reason: `Helm-registry вернул HTTP ${response.status} (${indexUrl}).` };
+        return { ok: false, reason: `запрос к Helm-registry ${indexUrl} вернул HTTP ${response.status}.` };
     }
 
     const indexYaml = await response.text();

@@ -1,12 +1,12 @@
 jest.mock('fs', () => ({ ...jest.requireActual('fs'), realpathSync: jest.fn() }));
 jest.mock('path', () => ({ ...jest.requireActual('path'), relative: jest.fn() }));
 jest.mock('child_process', () => ({ ...jest.requireActual('child_process'), execFileSync: jest.fn() }));
-jest.mock('../src/common/utils', () => ({ ...jest.requireActual('../src/common/utils'), logError: jest.fn() }));
+jest.mock('../src/common/utils', () => ({ ...jest.requireActual('../src/common/utils'), logPreflight: jest.fn() }));
 
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { logError } = require('../src/common/utils');
+const { logPreflight } = require('../src/common/utils');
 const { hotfixStart, hotfixDeploy, hotfixClose } = require('../src/hotfix');
 
 describe.each([hotfixStart, hotfixDeploy, hotfixClose])('%p repository root check', (command) => {
@@ -31,8 +31,7 @@ describe.each([hotfixStart, hotfixDeploy, hotfixClose])('%p repository root chec
         path.relative.mockImplementation(path.win32.relative);
         fs.realpathSync.mockReturnValueOnce(root).mockReturnValueOnce(cwd);
         expect(command()).toBe(false);
-        expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s',
-            'branch', expect.stringContaining('только на hotfix/*, main или master'));
+        expect(logPreflight).toHaveBeenCalledWith(false, expect.stringContaining('только на hotfix/*, main или master'));
         expect(execFileSync.mock.calls.some(([, args]) => args[0] === 'fetch')).toBe(false);
     });
 
@@ -44,8 +43,7 @@ describe.each([hotfixStart, hotfixDeploy, hotfixClose])('%p repository root chec
             expect(command()).toBe(false);
             expect(fs.realpathSync.native).toHaveBeenCalledTimes(2);
             expect(fs.realpathSync).not.toHaveBeenCalled();
-            expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s',
-                'branch', expect.stringContaining('только на hotfix/*, main или master'));
+            expect(logPreflight).toHaveBeenCalledWith(false, expect.stringContaining('только на hotfix/*, main или master'));
         } finally { delete fs.realpathSync.native; }
     });
 
@@ -56,8 +54,7 @@ describe.each([hotfixStart, hotfixDeploy, hotfixClose])('%p repository root chec
         path.relative.mockImplementation(path.win32.relative);
         try {
             expect(command()).toBe(false);
-            expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s',
-                'repository-root', 'Запустите hotfix из корня репозитория.');
+            expect(logPreflight).toHaveBeenCalledWith(false, 'Запустите hotfix из корня репозитория.');
             expect(execFileSync).toHaveBeenCalledTimes(1);
         } finally { delete fs.realpathSync.native; }
     });
@@ -71,8 +68,7 @@ describe.each([hotfixStart, hotfixDeploy, hotfixClose])('%p repository root chec
         path.relative.mockImplementation(platformPath.relative);
         fs.realpathSync.mockReturnValueOnce(root).mockReturnValueOnce(cwd);
         expect(command()).toBe(false);
-        expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s',
-            'repository-root', 'Запустите hotfix из корня репозитория.');
+        expect(logPreflight).toHaveBeenCalledWith(false, 'Запустите hotfix из корня репозитория.');
         expect(execFileSync).toHaveBeenCalledTimes(1);
     });
 });

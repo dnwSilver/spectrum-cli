@@ -3,6 +3,7 @@ const { execSync, exec } = require('child_process');
 const fs = require('fs');
 
 const colors = {
+    gray: '\x1b[90m',
     red: '\x1b[91m',
     green: '\x1b[32m',
     yellow: '\x1b[33m',
@@ -29,6 +30,13 @@ function formatLogMessage(template, args, color) {
         argIndex += 1;
         return `${color}${String(value)}${colors.reset}`;
     });
+}
+
+function logPreflight(ok, message) {
+    const color = ok ? colors.gray : colors.red;
+    const text = String(message).trim().replace(/^./u, letter => letter.toUpperCase());
+    const end = /[.!?…]$/.test(text) ? '' : '.';
+    log('🔎', `${color}${text}${end}${colors.reset}`);
 }
 
 function logSuccess(emoji, message, ...args) {
@@ -108,6 +116,7 @@ function getMergeRequestUrl(sourceBranch, targetBranch) {
 module.exports = {
     colors,
     log,
+    logPreflight,
     logSuccess,
     logError,
     execSilent,

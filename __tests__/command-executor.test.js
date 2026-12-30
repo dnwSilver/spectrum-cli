@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 jest.mock("../src/common/utils", () => ({
   logError: jest.fn(),
+  logPreflight: jest.fn(),
   logSuccess: jest.fn(),
 }));
 
-const { logError, logSuccess } = require("../src/common/utils");
+const { logPreflight, logError, logSuccess } = require("../src/common/utils");
 const { runCommand, withCommandOptions, withDryRun, reportNoPreflights } = require("../src/cli/command-executor");
 
 describe("command-executor", () => {
@@ -27,7 +28,7 @@ describe("command-executor", () => {
     expect(check).not.toHaveBeenCalled();
     expect(step).toHaveBeenCalledTimes(1);
     expect(logError).not.toHaveBeenCalled();
-    expect(logSuccess).not.toHaveBeenCalledWith('🔎', expect.anything(), expect.anything(), expect.anything());
+    expect(logPreflight).not.toHaveBeenCalled();
   });
 
   test('no-verify prepares action inputs without executing the corresponding checks', async () => {
@@ -79,8 +80,8 @@ describe("command-executor", () => {
     expect(result).toBe(false);
     expect(laterCheck).toHaveBeenCalledTimes(1);
     expect(step).not.toHaveBeenCalled();
-    expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s', 'a', 'boom');
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.', 'b', 'b');
+    expect(logPreflight).toHaveBeenCalledWith(false, 'boom');
+    expect(logPreflight).toHaveBeenCalledWith(true, 'проверка пройдена');
   });
 
   test("runs all steps when checks pass", async () => {
@@ -91,7 +92,7 @@ describe("command-executor", () => {
     });
 
     expect(result).toBe(true);
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.', 'a', 'a');
+    expect(logPreflight).toHaveBeenCalledWith(true, 'проверка пройдена');
     expect(logSuccess).toHaveBeenCalledWith("✅", "Выполнено.");
   });
 
@@ -106,12 +107,9 @@ describe("command-executor", () => {
     });
 
     expect(result).toBe(false);
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.',
-      'git-repo', 'текущий каталог находится в Git-репозитории');
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.',
-      'tag-missing', expect.any(String));
-    expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s',
-      'registry-version-missing', 'already published');
+    expect(logPreflight).toHaveBeenCalledWith(true, 'текущий каталог находится в Git-репозитории');
+    expect(logPreflight).toHaveBeenCalledWith(true, expect.any(String));
+    expect(logPreflight).toHaveBeenCalledWith(false, 'already published');
   });
 
   test("reports every failure, including thrown errors, and does not run steps", async () => {
@@ -127,8 +125,8 @@ describe("command-executor", () => {
     }));
 
     expect(result).toBe(false);
-    expect(logError).toHaveBeenCalledTimes(3);
-    expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s', 'second', 'cannot inspect');
+    expect(logPreflight).toHaveBeenCalledTimes(3);
+    expect(logPreflight).toHaveBeenCalledWith(false, 'cannot inspect');
     expect(step).not.toHaveBeenCalled();
     expect(logSuccess).not.toHaveBeenCalledWith('✅', 'Все предпроверки пройдены, проблем нет. Действия не выполнялись.');
   });
@@ -148,8 +146,7 @@ describe("command-executor", () => {
     expect(result).toBe(false);
     expect(dependent).not.toHaveBeenCalled();
     expect(independent).toHaveBeenCalledTimes(1);
-    expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не выполнена (%s): %s',
-      'dependent', 'не пройдены проверки: source; отсутствуют данные: version');
+    expect(logPreflight).toHaveBeenCalledWith(false, 'не пройдены проверки: source; отсутствуют данные: version');
   });
 
   test("reports resolved version without dumping arbitrary preflight data", async () => {
@@ -159,10 +156,8 @@ describe("command-executor", () => {
         ok: true, data: { version: '1.2.3', accessToken: 'secret-value' }
       }) }],
     });
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.',
-      'chart-changelog-version',
-      'версия прочитана из верхнего заголовка changelog чарта: 1.2.3');
-    expect(JSON.stringify(logSuccess.mock.calls)).not.toContain('secret-value');
+    expect(logPreflight).toHaveBeenCalledWith(true, 'версия прочитана из верхнего заголовка changelog чарта: 1.2.3');
+    expect(JSON.stringify(logPreflight.mock.calls)).not.toContain('secret-value');
   });
 
   test("dry mode runs every preflight and skips every step", async () => {
@@ -193,7 +188,7 @@ describe("command-executor", () => {
     expect(result).toBe(true);
     expect(check).toHaveBeenCalledTimes(1);
     expect(step).not.toHaveBeenCalled();
-    expect(logSuccess).not.toHaveBeenCalledWith('🔎', expect.anything(), expect.anything(), expect.anything());
+    expect(logPreflight).not.toHaveBeenCalled();
     expect(logSuccess).toHaveBeenCalledWith('✅', 'Все предпроверки пройдены, проблем нет. Действия не выполнялись.');
   });
 
@@ -208,11 +203,11 @@ describe("command-executor", () => {
 
     expect(result).toBe(false);
     expect(logSuccess).not.toHaveBeenCalled();
-    expect(logError).toHaveBeenCalledWith('❌', 'Предпроверка не пройдена (%s): %s', 'failing', 'boom');
+    expect(logPreflight).toHaveBeenCalledWith(false, 'boom');
 
     jest.clearAllMocks();
     await runCommand({ name: 'next', checks: [{ name: 'passing', run: () => true }] });
-    expect(logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.', 'passing', 'passing');
+    expect(logPreflight).toHaveBeenCalledWith(true, 'проверка пройдена');
   });
 
   test("stops on failed step", async () => {
@@ -251,7 +246,7 @@ describe("command-executor", () => {
       steps: [{ name: "s1", run: () => true }],
     });
     expect(result).toBe(false);
-    expect(logError).toHaveBeenCalledWith("❌", "Предпроверка не пройдена (%s): %s", "a", "custom reason");
+    expect(logPreflight).toHaveBeenCalledWith(false, "custom reason");
   });
 
   test("normalizes object preflight result with data merge", async () => {
@@ -291,12 +286,7 @@ describe("command-executor", () => {
       steps: [],
     });
     expect(result).toBe(false);
-    expect(logError).toHaveBeenCalledWith(
-      "❌",
-      "Предпроверка не пройдена (%s): %s",
-      "strict-check",
-      "Проверка не пройдена: strict-check"
-    );
+    expect(logPreflight).toHaveBeenCalledWith(false, "неизвестная причина");
   });
 
   test("uses normalized fallback reason when preflight reason is missing", async () => {
@@ -306,11 +296,6 @@ describe("command-executor", () => {
       steps: [],
     });
     expect(result).toBe(false);
-    expect(logError).toHaveBeenCalledWith(
-      "❌",
-      "Предпроверка не пройдена (%s): %s",
-      "strict-check",
-      "Проверка не пройдена: strict-check"
-    );
+    expect(logPreflight).toHaveBeenCalledWith(false, "неизвестная причина");
   });
 });

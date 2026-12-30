@@ -134,16 +134,16 @@ describe('hotfix lifecycle with real Git origins', () => {
         expect(git(work, 'branch', '--show-current')).toBe('master');
         expect(git(origin, 'rev-parse', 'refs/heads/dev')).toBe(devBefore);
         const output = log.mock.calls.flat().join('\n');
-        expect(output).toContain('Проверено');
-        expect(output).toContain('production-history');
-        expect(output).toContain('stable-tag-at-head');
+        expect(output).toContain('🔎');
+        expect(output).toContain('Текущий commit совпадает с origin/master');
+        expect(output).toContain('Опубликованный тег hotfix/1.2.4 указывает на текущий commit');
     });
 
     test('silence hides successful hotfix preflights but keeps the dry result', () => {
         fragment('TASK-1.fixed.md');
         expect(withCommandOptions({ dry: true, silence: true }, () => hotfixStart())).toBe(true);
         const output = log.mock.calls.flat().join('\n');
-        expect(output).not.toContain('Проверено (');
+        expect(output).not.toContain('🔎');
         expect(output).toContain('Все предпроверки пройдены');
         expect(contents()).toBe(stableText);
     });

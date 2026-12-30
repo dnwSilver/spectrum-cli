@@ -37,6 +37,14 @@ describe('Utils', () => {
         });
     });
 
+    test.each([
+        [true, 'найден CHANGELOG.md', '\x1b[90mНайден CHANGELOG.md.'],
+        [false, 'Опубликованная история CHANGELOG.md изменена.', '\x1b[91mОпубликованная история CHANGELOG.md изменена.'],
+    ])('formats preflight output with ok=%s', (ok, message, result) => {
+        utils.logPreflight(ok, message);
+        expect(console.log).toHaveBeenCalledWith(` 🔎 ${result}\x1b[0m`);
+    });
+
     describe('logSuccess', () => {
         test('should log plain success message without coloring whole text', () => {
             utils.logSuccess('✅', 'Success message');

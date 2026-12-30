@@ -190,7 +190,7 @@ describe("index CLI wiring", () => {
         return 0;
       });
       await command._action({ opts: () => ({ dry: true, silence: true }) });
-      expect(log.mock.calls.flat().join(' ')).not.toContain('Проверено');
+      expect(log.mock.calls.flat().join(' ')).not.toContain('🔎');
       expect(mockUpdate.checkForUpdates).not.toHaveBeenCalled();
       expect(process.exitCode).toBe(0);
     } finally { log.mockRestore(); }

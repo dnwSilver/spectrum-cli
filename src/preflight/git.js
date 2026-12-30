@@ -30,7 +30,7 @@ function requireMainAndDevBranches() {
     const hasDev = branches.includes(`origin/${devBranch}`);
 
     if (!hasMain || !hasDev) {
-        return fail(`Отсутствуют обязательные удаленные ветки (origin/${mainBranch}, origin/${devBranch}).`);
+        return fail(`Отсутствуют обязательные удаленные ветки origin/${mainBranch} и origin/${devBranch}.`);
     }
 
     return ok({ mainBranch, devBranch });
@@ -115,7 +115,7 @@ function requireCurrentBranchUpToDateWithRemote() {
     }
 
     if (behindBy > 0) {
-        return fail(`В удаленной ветке есть новые коммиты (${behindBy}). Выполните "git pull" и повторите попытку.`);
+        return fail(`В удаленной ветке есть новые коммиты: ${behindBy}. Выполните "git pull" и повторите попытку.`);
     }
 
     return ok({ currentBranch, upstreamBranch: upstreamBranch.trim() });

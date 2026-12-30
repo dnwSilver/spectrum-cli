@@ -212,10 +212,9 @@ describe('hotfix start with real Git origins', () => {
 
         expect(withDryRun(true, () => hotfixStart())).toBe(false);
         const output = log.mock.calls.flat().join('\n');
-        expect(output).toContain('Предпроверка не пройдена (');
-        expect(output).toContain('tag-missing');
-        expect(output).toContain('changelog-fragments');
-        expect(output).toContain('Предпроверка не выполнена (');
+        expect(output).toContain('🔎 \x1b[91mЛокальный тег hotfix/1.2.4');
+        expect(output).toContain('🔎 \x1b[91mХотфикс не допускает minor/major');
+        expect(output).toContain('🔎 \x1b[91mНе определена версия');
         expect(contents()).toBe(stableText);
         expect(fs.existsSync('.changelog/TASK-1.added.md')).toBe(true);
     });

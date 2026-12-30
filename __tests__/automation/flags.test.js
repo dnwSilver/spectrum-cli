@@ -83,7 +83,7 @@ test("licenses dry validates metadata and never copies LICENSE", async () => {
       ),
     ),
   ).toBe(false);
-  expect(log.mock.calls.flat().join(" ")).not.toContain("Проверено");
+  expect(log.mock.calls.flat().join(" ")).not.toContain("🔎");
 });
 test.each([[["--dry", "--silence"]], [["-ds"]]])(
   "real CLI parses %j without mutations",
@@ -103,7 +103,7 @@ test.each([[["--dry", "--silence"]], [["-ds"]]])(
     );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Действия не выполнялись");
-    expect(result.stdout).not.toContain("Проверено");
+    expect(result.stdout).not.toContain("🔎");
     expect(snapshot(cwd)).toEqual(before);
   },
 );

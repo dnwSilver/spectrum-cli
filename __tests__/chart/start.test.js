@@ -9,6 +9,7 @@ jest.mock('child_process', () => ({
     execSync: jest.fn()
 }));
 jest.mock('../../src/common/utils', () => ({
+    logPreflight: jest.fn(),
     logSuccess: jest.fn(),
     logError: jest.fn(),
     execSilent: jest.fn(),
@@ -191,9 +192,7 @@ describe('Chart start', () => {
 
             const result = await chart.chartStart({ force: true });
             expect(result).toBe(false);
-            expect(utils.logError).toHaveBeenCalledWith(
-                '❌', 'Предпроверка не пройдена (%s): %s',
-                'registry-version-missing', expect.stringContaining('уже опубликована')
+            expect(utils.logPreflight).toHaveBeenCalledWith(false, expect.stringContaining('уже опубликована')
             );
             expect(utils.execCommand).not.toHaveBeenCalled();
         });

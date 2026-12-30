@@ -1,6 +1,6 @@
 const readline = require('readline');
 const { logSuccess, logError } = require('../common/utils');
-const { runCommand } = require('../cli/command-executor');
+const { runCommand, reportPreflight } = require('../cli/command-executor');
 const { TOKEN_NAME, addMonths, buildDescription, loadOrCreateConfig } = require('./config');
 const { gitlabRequest, gitlabGetAll } = require('./gitlab-api');
 async function promptHidden(message) {
@@ -49,14 +49,14 @@ async function askTokens(ctx) {
     logSuccess('🔑', 'Запрашиваю owner PAT для работы с CI variables. Значение останется только в памяти.');
     const ownerToken = await require('./index').promptHidden('🔑 Введите owner PAT: ');
     if (!ownerToken) {
-        return { ok: false, reason: 'Owner PAT не указан.' };
+        return { ok: false, reason: 'не указан owner PAT.' };
     }
     logSuccess('🔑', 'Owner PAT принят в память.');
 
     logSuccess('🔑', 'Запрашиваю %s для записи в CI variables. Значение останется только в памяти.', TOKEN_NAME);
     const ciToken = await require('./index').promptHidden(`🔑 Введите ${TOKEN_NAME}: `);
     if (!ciToken) {
-        return { ok: false, reason: `${TOKEN_NAME} не указан.` };
+        return { ok: false, reason: `не указан ${TOKEN_NAME}.` };
     }
 
     const expiresAt = addMonths(new Date(), ctx.tokenTtlMonths);
@@ -77,12 +77,12 @@ async function checkTargetsAccess(ctx) {
     for (let index = 0; index < total; index += 1) {
         const target = ctx.targets[index];
         const endpoint = target.kind === 'группы' ? 'groups' : 'projects';
-        logSuccess('🔍', '[%s/%s] Проверяю доступ к %s %s', String(index + 1), String(total), target.kind, target.url);
         const result = await gitlabRequest(ctx.origin, ctx.ownerToken, 'GET', `/${endpoint}/${target.encodedPath}`);
         if (!result.ok) {
-            return { ok: false, reason: `${target.kind === 'группы' ? 'Группа' : 'Проект'} недоступен: ${target.url} (HTTP ${result.status}).` };
+            return { ok: false, reason: `${target.kind === 'группы' ? 'группа недоступна' : 'проект недоступен'}: ${target.url}, HTTP ${result.status}.` };
         }
-        logSuccess('✅', '[%s/%s] %s доступна: %s', String(index + 1), String(total), target.kind === 'группы' ? 'Группа' : 'Проект', target.path);
+        const status = target.kind === 'группы' ? 'группа доступна' : 'проект доступен';
+        reportPreflight('token rotate', 'check-access', `${status}: ${target.path} [${index + 1}/${total}]`);
     }
     return { ok: true };
 }

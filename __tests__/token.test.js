@@ -8,6 +8,7 @@ jest.mock("os", () => ({
   homedir: jest.fn(() => "/tmp/spectrum-home"),
 }));
 jest.mock("../src/common/utils", () => ({
+  logPreflight: jest.fn(),
   logSuccess: jest.fn(),
   logError: jest.fn(),
   colors: {
@@ -144,10 +145,9 @@ describe("token rotate", () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(global.fetch.mock.calls.every(([, options]) => options.method === 'GET')).toBe(true);
     expect(fs.writeFileSync).not.toHaveBeenCalled();
-    expect(utils.logSuccess).toHaveBeenCalledWith('🔎', 'Проверено (%s): %s.',
-      'check-access', 'проверен доступ к целевым группам и проектам GitLab');
-    expect(JSON.stringify(utils.logSuccess.mock.calls)).not.toContain('glpat-owner-token');
-    expect(JSON.stringify(utils.logSuccess.mock.calls)).not.toContain('glpat-ci-token');
+    expect(utils.logPreflight).toHaveBeenCalledWith(true, 'проверен доступ к целевым группам и проектам GitLab');
+    expect(JSON.stringify([utils.logSuccess.mock.calls, utils.logPreflight.mock.calls])).not.toContain('glpat-owner-token');
+    expect(JSON.stringify([utils.logSuccess.mock.calls, utils.logPreflight.mock.calls])).not.toContain('glpat-ci-token');
   });
 
   test("loadOrCreateConfig fails on empty lists", () => {
@@ -191,7 +191,7 @@ describe("token rotate", () => {
       description: "PAT от бота example-bot, владелец Колосов. Истекает 2027-02-17.",
     });
 
-    const logged = utils.logSuccess.mock.calls.concat(utils.logError.mock.calls).map((args) => args.join(" "));
+    const logged = utils.logSuccess.mock.calls.concat(utils.logError.mock.calls, utils.logPreflight.mock.calls).map((args) => args.join(" "));
     expect(logged.some((line) => line.includes("glpat-owner-token"))).toBe(false);
     expect(logged.some((line) => line.includes("glpat-ci-token"))).toBe(false);
     expect(logged.some((line) => line.includes("example-group"))).toBe(true);
@@ -202,7 +202,7 @@ describe("token rotate", () => {
     global.fetch = jest.fn(async () => jsonResponse(404, { message: "not found" }));
 
     await expect(token.tokenRotate()).resolves.toBe(false);
-    expect(utils.logError).toHaveBeenCalled();
+    expect(utils.logPreflight).toHaveBeenCalledWith(false, expect.stringContaining("HTTP 404"));
   });
 
   test("tokenRotate creates variable when it is missing", async () => {
@@ -229,7 +229,7 @@ describe("token rotate", () => {
     token.promptHidden = jest.fn().mockResolvedValue("");
     await expect(token.askTokens({ tokenTtlMonths: 6, bot: "example-bot" })).resolves.toEqual({
       ok: false,
-      reason: "Owner PAT не указан.",
+      reason: "не указан owner PAT.",
     });
   });
 
@@ -237,7 +237,7 @@ describe("token rotate", () => {
     token.promptHidden = jest.fn().mockResolvedValueOnce("glpat-owner-token").mockResolvedValueOnce("");
     await expect(token.askTokens({ tokenTtlMonths: 6, bot: "example-bot" })).resolves.toEqual({
       ok: false,
-      reason: "SC_BOT_PAT не указан.",
+      reason: "не указан SC_BOT_PAT.",
     });
   });
 });
